@@ -1,11 +1,7 @@
 # 41443137
-# Homework 2 -多像式加法&乘法運算 
+# Homework 3 -Polynomial Operations Using Circular Linked List
 
-多項式是由不同次方的項目組成，每個項目包含係數與指數。例如：
-
-[
-P(x)=3x^3+2x^2+5x+1
-]
+本次作業主要實作多項式的基本運算，包含多項式的輸入、輸出、加法、減法、乘法以及代入數值求值。為了管理多項式中的各項資料，使用 C++ 的 Circular Linked List（環狀鏈結串列）儲存每一項的係數與指數。
 
 ## 1.解題想法（How to do?）
 
@@ -22,6 +18,24 @@ P(x)=3x^3+2x^2+5x+1
 5.使用 Mult() 函式進行多項式乘法，將每一項相乘後，再透過加法合併同類項。
 
 6.使用選單讓使用者選擇顯示多項式、計算加法或計算乘法。
+
+
+
+
+______
+
+主要運算方式如下：
+
+輸入： 讀取多項式的項數，以及每一項的係數與指數。
+
+加法： 比較兩個多項式的指數，指數相同時將係數相加。
+
+減法： 比較指數，指數相同時將係數相減。
+
+乘法： 將兩個多項式的每一項互相相乘，係數相乘、指數相加，再將結果合併。
+
+求值： 將指定的 x 值代入多項式，計算最後的數值。
+
 ## 2. 實作程式
 ```cpp
 #include <iostream>
@@ -48,10 +62,10 @@ class ChainNode {
     friend class Polynomial<T>;
 public:
     ChainNode() {
-        link = nullptr;
+        link = 0;
     }
     ChainNode(const T& data) {
-        link = nullptr;
+        link = 0;
         this->data = data;
     }
     ChainNode(const T& data, ChainNode<T>* link) {
