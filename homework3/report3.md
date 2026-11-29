@@ -1,1 +1,509 @@
+# 41443137
+# Homework 2 -多像式加法&乘法運算 
+
+多項式是由不同次方的項目組成，每個項目包含係數與指數。例如：
+
+[
+P(x)=3x^3+2x^2+5x+1
+]
+
+## 1.解題想法（How to do?）
+
+程式主要分成以下幾個步驟：
+
+1.建立 Term 類別，儲存多項式每一項的係數與指數。
+
+2.建立 Polynomial 類別，使用動態陣列儲存多項式的各項資料。
+
+3.讓使用者輸入多項式的項數，以及每一項的係數與指數。
+
+4.使用 Add() 函式進行多項式加法，將相同指數的係數相加。
+
+5.使用 Mult() 函式進行多項式乘法，將每一項相乘後，再透過加法合併同類項。
+
+6.使用選單讓使用者選擇顯示多項式、計算加法或計算乘法。
+## 2. 實作程式
+```cpp
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+struct Term {
+    int coef;
+    int exp;
+    Term(int c = 0, int e = 0) : coef(c), exp(e) {}
+    bool operator!=(const Term& rhs) const {
+        return coef != rhs.coef || exp != rhs.exp;
+    }
+};
+
+template<class T> class Chain;
+template<class T> class ChainIterator;
+template<class T> class Polynomial;
+
+template<class T>
+class ChainNode {
+    friend class Chain<T>;
+    friend class ChainIterator<T>;
+    friend class Polynomial<T>;
+public:
+    ChainNode() {
+        link = nullptr;
+    }
+    ChainNode(const T& data) {
+        link = nullptr;
+        this->data = data;
+    }
+    ChainNode(const T& data, ChainNode<T>* link) {
+        this->link = link;
+        this->data = data;
+    }
+private:
+    T data;
+    ChainNode<T>* link;
+};
+
+template<class T>
+class ChainIterator {
+private:
+    ChainNode<T>* current;
+public:
+    ChainIterator(ChainNode<T>* startNode = nullptr) : current(startNode) {}
+
+    T& operator*() const { return current->data; }
+    T* operator->() const { return &current->data; }
+
+    ChainIterator& operator++() {
+        current = current->link;
+        return *this;
+    }
+
+    ChainIterator operator++(int) {
+        ChainIterator old = *this;
+        current = current->link;
+        return old;
+    }
+
+    bool operator!=(const ChainIterator right) const {
+        return current != right.current;
+    }
+
+    bool operator==(const ChainIterator right) const {
+        return current == right.current;
+    }
+};
+
+template<class T>
+class Chain {
+    friend class Polynomial<T>;
+public:
+    typedef ChainIterator<T> iterator;
+
+    Chain() {
+        header = GetNode();     
+        header->link = header; 
+    }
+    ~Chain();
+
+    bool IsEmpty() const { return header->link == header; }
+    int IndexOf(const T& theElement) const;
+    void Delete(int theIndex);
+    void Insert(int theIndex, const T& theElement);
+    void InsertBack(const T& theElement);
+    void Display() const;
+    iterator Begin() const { return iterator(header->link); }
+    iterator End() const { return iterator(header); }
+
+    static ChainNode<T>* GetNode(const T& data = T(), ChainNode<T>* link = nullptr);
+    static void RetNode(ChainNode<T>*& x);
+    void ClearToAvailableList();
+
+private:
+    ChainNode<T>* header;        
+    static ChainNode<T>* av;     
+};
+
+template<class T>
+ChainNode<T>* Chain<T>::av = nullptr;
+
+template<class T>
+ChainNode<T>* Chain<T>::GetNode(const T& data, ChainNode<T>* link) {
+    ChainNode<T>* x;
+    if (av != nullptr) {
+        x = av;
+        av = av->link;
+        x->data = data;
+        x->link = link;
+    }
+    else {
+        x = new ChainNode<T>(data, link);
+    }
+    return x;
+}
+template<class T>
+void Chain<T>::RetNode(ChainNode<T>*& x) {
+    if (x != nullptr) {
+        x->link = av;
+        av = x;
+        x = nullptr;
+    }
+}
+template<class T>
+void Chain<T>::ClearToAvailableList() {
+    if (header != nullptr && header->link != header) {
+        ChainNode<T>* last = header->link;
+        while (last->link != header) {
+            last = last->link;
+        }
+        last->link = av;
+        av = header->link;
+        header->link = header;
+    }
+}
+template<class T>
+Chain<T>::~Chain() {
+    ClearToAvailableList();
+    RetNode(header);
+}
+template<class T>
+int Chain<T>::IndexOf(const T& theElement) const {
+    ChainNode<T>* currentNode = header->link;
+    int index = 0;
+    while (currentNode != header && currentNode->data != theElement) {
+        currentNode = currentNode->link;
+        index++;
+    }
+    if (currentNode == header)
+        return -1;
+    else
+        return index;
+}
+
+template<class T>
+void Chain<T>::Delete(int theIndex) {
+    if (IsEmpty())
+        throw "Cannot delete from empty chain";
+
+    ChainNode<T>* p = header;
+    for (int i = 0; i < theIndex; i++) {
+        p = p->link;
+        if (p == header)
+            throw "Delete element does not exist";
+    }
+    if (p->link == header)
+        throw "Delete element does not exist";
+
+    ChainNode<T>* deleteNode = p->link;
+    p->link = deleteNode->link;
+    RetNode(deleteNode);
+}
+
+template<class T>
+void Chain<T>::Insert(int theIndex, const T& theElement) {
+    if (theIndex < 0)
+        throw "Bad insert index";
+
+    ChainNode<T>* p = header;
+    for (int i = 0; i < theIndex; i++) {
+        p = p->link;
+        if (p == header)
+            throw "Bad insert index";
+    }
+    p->link = GetNode(theElement, p->link);
+}
+
+template<class T>
+void Chain<T>::InsertBack(const T& theElement) {
+    ChainNode<T>* last = header;
+    while (last->link != header) {
+        last = last->link;
+    }
+    last->link = GetNode(theElement, header);
+}
+
+template<class T>
+void Chain<T>::Display() const {
+    ChainNode<T>* current = header->link;
+    while (current != header) {
+        cout << current->data << " -> ";
+        current = current->link;
+    }
+    cout << "HEADER" << endl;
+}
+template<class T = Term>
+class Polynomial {
+private:
+    Chain<Term> poly;
+
+    void InitHeader() {
+        poly.header->data = Term(0, -1); 
+    }
+
+public:
+    Polynomial() {
+        InitHeader();
+    }
+    Polynomial(const Polynomial& a) {
+        InitHeader();
+        for (Chain<Term>::iterator it = a.poly.Begin(); it != a.poly.End(); ++it) {
+            poly.InsertBack(*it);
+        }
+    }
+    const Polynomial& operator=(const Polynomial& a) {
+        if (this != &a) {
+            poly.ClearToAvailableList();
+            for (Chain<Term>::iterator it = a.poly.Begin(); it != a.poly.End(); ++it) {
+                poly.InsertBack(*it);
+            }
+        }
+        return *this;
+    }
+    ~Polynomial() {}
+    friend istream& operator>>(istream& is, Polynomial& x) {
+        x.poly.ClearToAvailableList();
+        int n;
+        if (!(is >> n)) return is;
+        for (int i = 0; i < n; i++) {
+            int c, e;
+            is >> c >> e;
+            if (c != 0) {
+                x.poly.InsertBack(Term(c, e));
+            }
+        }
+        return is;
+    }
+    friend ostream& operator<<(ostream& os, const Polynomial& x) {
+        int count = 0;
+        for (Chain<Term>::iterator it = x.poly.Begin(); it != x.poly.End(); ++it) {
+            count++;
+        }
+        os << count;
+        for (Chain<Term>::iterator it = x.poly.Begin(); it != x.poly.End(); ++it) {
+            os << " " << it->coef << " " << it->exp;
+        }
+        return os;
+    }
+    Polynomial operator+(const Polynomial& b) const {
+        Polynomial c;
+        Chain<Term>::iterator aIt = poly.Begin();
+        Chain<Term>::iterator bIt = b.poly.Begin();
+
+        while (aIt != poly.End() && bIt != b.poly.End()) {
+            if (aIt->exp == bIt->exp) {
+                int sum = aIt->coef + bIt->coef;
+                if (sum != 0) c.poly.InsertBack(Term(sum, aIt->exp));
+                ++aIt;
+                ++bIt;
+            }
+            else if (aIt->exp > bIt->exp) {
+                c.poly.InsertBack(*aIt);
+                ++aIt;
+            }
+            else {
+                c.poly.InsertBack(*bIt);
+                ++bIt;
+            }
+        }
+        while (aIt != poly.End()) {
+            c.poly.InsertBack(*aIt);
+            ++aIt;
+        }
+        while (bIt != b.poly.End()) {
+            c.poly.InsertBack(*bIt);
+            ++bIt;
+        }
+        return c;
+    }
+    Polynomial operator-(const Polynomial& b) const {
+        Polynomial c;
+        Chain<Term>::iterator aIt = poly.Begin();
+        Chain<Term>::iterator bIt = b.poly.Begin();
+
+        while (aIt != poly.End() && bIt != b.poly.End()) {
+            if (aIt->exp == bIt->exp) {
+                int diff = aIt->coef - bIt->coef;
+                if (diff != 0) c.poly.InsertBack(Term(diff, aIt->exp));
+                ++aIt;
+                ++bIt;
+            }
+            else if (aIt->exp > bIt->exp) {
+                c.poly.InsertBack(*aIt);
+                ++aIt;
+            }
+            else {
+                c.poly.InsertBack(Term(-bIt->coef, bIt->exp));
+                ++bIt;
+            }
+        }
+        while (aIt != poly.End()) {
+            c.poly.InsertBack(*aIt);
+            ++aIt;
+        }
+        while (bIt != b.poly.End()) {
+            c.poly.InsertBack(Term(-bIt->coef, bIt->exp));
+            ++bIt;
+        }
+        return c;
+    }
+    Polynomial operator*(const Polynomial& b) const {
+        Polynomial result;
+        for (Chain<Term>::iterator aIt = poly.Begin(); aIt != poly.End(); ++aIt) {
+            Polynomial temp;
+            for (Chain<Term>::iterator bIt = b.poly.Begin(); bIt != b.poly.End(); ++bIt) {
+                int newCoef = aIt->coef * bIt->coef;
+                int newExp = aIt->exp + bIt->exp;
+                if (newCoef != 0) {
+                    temp.poly.InsertBack(Term(newCoef, newExp));
+                }
+            }
+            result = result + temp;
+        }
+        return result;
+    }
+    float Evaluate(float x) const {
+        float sum = 0.0f;
+        for (Chain<Term>::iterator it = poly.Begin(); it != poly.End(); ++it) {
+            sum += it->coef * pow(x, it->exp);
+        }
+        return sum;
+    }
+};
+void show() {
+    cout << "1. 輸入兩個多項式 P1 與 P2" << endl;
+    cout << "2. 顯示 P1 與 P2和複製" << endl;
+    cout << "3. 多項式相加" << endl;
+    cout << "4. 多項式相減" << endl;
+    cout << "5. 多項式相乘" << endl;
+    cout << "6. 代入 x 求值 Evaluate(x)" << endl;
+    cout << "0. Exit" << endl;
+    cout << "選擇: ";
+}
+
+int main() {
+    Polynomial<> p1, p2;
+    int n;
+    float x;
+
+    show();
+    while (cin >> n && n != 0) {
+        switch (n) {
+        case 1:
+            cout << "請輸入 P1 (格式: 項數 係數1 指數1 ...): ";
+            cin >> p1;
+            cout << "請輸入 P2 (格式: 項數 係數1 指數1 ...): ";
+            cin >> p2;
+            cout << "Input successful" << endl << endl;
+            break;
+        case 2: {
+            Polynomial<> pCopy(p1);
+            Polynomial<> pAssign;
+            pAssign = p2;
+            cout << "P1 = " << p1 << endl;
+            cout << "P2 = " << p2 << endl;
+            cout << "P1 = " << pCopy << endl;
+            cout << "P2 = " << pAssign << endl << endl;
+            break;
+        }
+        case 3:
+            cout << "P1 + P2 = " << (p1 + p2) << endl << endl;
+            break;
+        case 4:
+            cout << "P1 - P2 = " << (p1 - p2) << endl << endl;
+            break;
+        case 5:
+            cout << "P1 * P2 = " << (p1 * p2) << endl << endl;
+            break;
+        case 6:
+            cout << "請輸入要代入的 x 值: ";
+            cin >> x;
+            cout << "P1(" << x << ") = " << p1.Evaluate(x) << endl;
+            cout << "P2(" << x << ") = " << p2.Evaluate(x) << endl << endl;
+            break;
+        }
+        show();
+    }
+    return 0;
+}
+```
+
+
+
+## 3.時間複雜度與空間複雜度分析
+
+### 1. 時間複雜度（Time Complexity）
+
+假設多項式 A 有 n 個項目，多項式 B 有 m 個項目。
+
+| 操作 | 時間複雜度 | 說明 |
+|---|---|---|
+| `Readinput()` | O(n) | 逐筆讀取多項式的係數與指數 |
+| `show()` | O(n) | 逐一輸出多項式中的所有項目 |
+| `Add()` | O(n + m) | 使用雙指標比較兩個多項式的指數，依序合併項目 |
+| `Mult()` | O(n × m × (n + m)) | 將兩個多項式的每個項目互相相乘，並透過 `Add()` 合併結果 |
+
+**時間複雜度說明：**
+
+- 多項式加法使用兩個指標依序比較指數，每個項目最多處理一次，因此時間複雜度為 O(n + m)。
+- 多項式乘法需要執行 n × m 次項目相乘。
+- 目前程式每次相乘後，都會使用 `Add()` 合併結果，因此最壞情況下，每次合併都可能需要線性時間。
+
+### 2. 空間複雜度（Space Complexity）
+
+| 操作 | 空間複雜度 | 說明 |
+|---|---|---|
+| `Readinput()` | O(n) | 使用動態陣列儲存多項式項目 |
+| `show()` | O(1) | 只使用少量額外變數進行輸出 |
+| `Add()` | O(n + m) | 建立新的多項式儲存相加結果 |
+| `Mult()` | O(n × m) | 最多可能產生 n × m 個相乘項目，需要額外空間儲存結果 |
+
+**空間複雜度說明：**
+
+- `Polynomial` 使用動態陣列 `termArray` 儲存多項式的各個項目。
+- 加法結果最多包含 n + m 個項目，因此需要 O(n + m) 的額外空間。
+- 乘法最多可能產生 n × m 個項目，因此最壞情況下需要 O(n × m) 的空間。
+
+以上複雜度以多項式項目數量作為分析依據，並假設輸入的多項式指數已經按照由大到小排列。
+
+
+## 4.程式測試
+
+已以下兩參數作範例
+
+A = 2x^2+1x^5+2x
+
+B = 2x+3x^5+1x^2+4x
+
+| 選單 | 結果 |
+|---|---|
+|   |輸入測資: 先輸入A的要係數數量，再輸入B的係數數量             |
+|   | ![程式執行畫面](images/1.png)|
+| 1 | 輸入1顯示兩個多項式 |
+|    |![程式執行畫面](images/3.png)|
+| 2 | 輸入2計算多項式加法 |
+|    |![程式執行畫面](images/2.png)|
+| 3 | 輸入3計算多項式乘法 |
+|    |![程式執行畫面](images/4.png)|
+| 0 | 輸入0結束程式 |
+|    |![程式執行畫面](images/5.png)|\
+
+特殊情況測試
+
+| 選單 | 結果 |
+|---|---|
+|   | 負係數測試，零係數測試        |
+|   |![程式執行畫面](images/6.png) |
+
+## 程式改善
+第一行的 3 代表接下來需要輸入三個項目，對使用者來說比較不方便。如果想要增加或減少項目數量，也需要重新輸入項目數量。
+
+改善方向：
+
+未來可以修改 Readinput() 函式，讓使用者不需要事先輸入項目數量，而是直接輸入係數與指數，並使用特定結束符號（例如輸入 0 0）代表輸入完成。
+
+## 心得
+透過這次多項式加法與乘法的程式作業，我學會了如何用 C++ 的類別、動態陣列與迴圈來解決數學問題。
+在實作過程中，我發現多項式不需要用固定大小的陣列，改用動態記憶體配置能讓程式彈性調整空間。加法的部分讓我弄懂怎麼比對指數並合併同類項；乘法則是運用分配律，把複雜運算拆解成簡單步驟來處理。
+此外，我也體會到時間與空間複雜度的重要性。雖然程式能算出正確答案，但乘法因為要重複相乘與合併，資料量一大就比較吃效能。
+未來如果要做改進，我會想加入自動排序、減少重複項目，並優化記憶體管理。我也會多測試負係數、零係數或常數項等極端情況。這次實作讓我把數學概念順利轉換成演算法，也學到如何透過測試來優化程式
+
 
