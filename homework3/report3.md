@@ -43,6 +43,7 @@ ______
 #include <cmath>
 using namespace std;
 
+// 定義多項式的每一項 (係數 coef 與指數 exp)
 struct Term {
     int coef;
     int exp;
@@ -194,6 +195,7 @@ int Chain<T>::IndexOf(const T& theElement) const {
         return index;
 }
 
+// 刪除指定索引節點實作
 template<class T>
 void Chain<T>::Delete(int theIndex) {
     if (IsEmpty())
@@ -213,6 +215,7 @@ void Chain<T>::Delete(int theIndex) {
     RetNode(deleteNode);
 }
 
+// 指定索引插入節點實作
 template<class T>
 void Chain<T>::Insert(int theIndex, const T& theElement) {
     if (theIndex < 0)
@@ -227,6 +230,7 @@ void Chain<T>::Insert(int theIndex, const T& theElement) {
     p->link = GetNode(theElement, p->link);
 }
 
+// 尾端插入節點實作
 template<class T>
 void Chain<T>::InsertBack(const T& theElement) {
     ChainNode<T>* last = header;
@@ -236,6 +240,7 @@ void Chain<T>::InsertBack(const T& theElement) {
     last->link = GetNode(theElement, header);
 }
 
+// 顯示串列內容實作
 template<class T>
 void Chain<T>::Display() const {
     ChainNode<T>* current = header->link;
@@ -383,6 +388,7 @@ public:
         return sum;
     }
 };
+// 主程式選單
 void show() {
     cout << "1. 輸入兩個多項式 P1 與 P2" << endl;
     cout << "2. 顯示 P1 與 P2和複製" << endl;
